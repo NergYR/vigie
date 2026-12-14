@@ -1,0 +1,247 @@
+# Vigie built-in configuration.
+#
+# This file is compiled into the binary and is always loaded FIRST. Your own
+# configuration file is layered on top of it:
+#   * scalar sections (server, ui, scoring...) override the values below;
+#   * a source with the same `name` as one below only overrides the fields
+#     you set (e.g. `- {name: nvd, enabled: false}`);
+#   * set `includeDefaultSources: false` to start from an empty catalog.
+#
+# ${VAR} and ${VAR:-default} are replaced by environment variables.
+
+server:
+  listen: ":8080"
+  auth:
+    adminToken: ${VIGIE_ADMIN_TOKEN:-}
+    readToken: ${VIGIE_READ_TOKEN:-}
+
+storage:
+  path: ${VIGIE_DB:-vigie.db}
+  retentionDays: 365
+
+http:
+  timeout: 30s
+  concurrency: 4
+  proxy: ${VIGIE_HTTP_PROXY:-}
+
+# Priority score (0-100). Each weight is the max number of points the signal
+# can bring; the total is normalized to 100.
+scoring:
+  cvss: 35        # technical severity
+  epss: 20        # probability of exploitation in the next 30 days (FIRST.org)
+  kev: 20         # listed in CISA Known Exploited Vulnerabilities
+  exploited: 10   # "exploited in the wild" signal from any source
+  perimeter: 30   # touches one of YOUR assets
+  freshness: 5    # published in the last 48h
+  assetCriticality: true
+
+enrichment:
+  epss: true
+  interval: 6h
+
+ui:
+  title: Vigie
+  subtitle: Vulnerability watch
+  language: auto       # auto, en, fr
+  theme: dark          # dark, light, oled, contrast
+  timezone: ""         # browser timezone if empty
+  sound: false         # beep on new critical item in wall mode
+  wall:
+    rotateSeconds: 15
+    hoursWindow: 72
+    minSeverity: high
+    ticker: true
+    flashOnNew: true
+    # name or name:WxH (columns x rows). Available: counters, perimeter, critical,
+    # kev, vendors, timeline, sources, firstreport
+    widgets: [counters, perimeter, critical, kev, vendors, timeline, sources, firstreport]
+    columns: 4
+  views:
+    - name: Perimeter
+      filter: {matchedOnly: true}
+    - name: Exploited
+      filter: {exploitedOnly: true}
+    - name: Critical
+      filter: {minSeverity: critical}
+
+sources:
+  # ------------------------------------------------------------------
+  # Official databases & national CERTs
+  # ------------------------------------------------------------------
+  - name: nvd
+    type: nvd
+    category: official
+    interval: 15m
+    lookback: 72h
+    # Optional: free key from https://nvd.nist.gov/developers/request-an-api-key
+    apiKey: ${NVD_API_KEY:-}
+
+  - name: cisa-kev
+    type: kev
+    category: official
+    url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+    interval: 1h
+
+  - name: euvd
+    type: euvd
+    category: official
+    url: https://euvdservices.enisa.europa.eu/api/lastvulnerabilities
+    interval: 30m
+
+  - name: euvd-exploited
+    type: euvd
+    category: official
+    url: https://euvdservices.enisa.europa.eu/api/exploitedvulnerabilities
+    interval: 1h
+
+  - name: github-advisories
+    type: ghsa
+    category: official
+    url: https://api.github.com/advisories?type=reviewed&sort=updated&direction=desc&per_page=100
+    interval: 30m
+    lookback: 72h
+    # Optional, raises the rate limit from 60 to 5000 req/h.
+    apiKey: ${GITHUB_TOKEN:-}
+
+  - name: cert-fr-alertes
+    type: rss
+    category: official
+    url: https://www.cert.ssi.gouv.fr/alerte/feed/
+    interval: 15m
+    severity: critical
+    followLinks: true
+
+  - name: cert-fr-avis
+    type: rss
+    category: official
+    url: https://www.cert.ssi.gouv.fr/avis/feed/
+    interval: 30m
+    followLinks: true
+
+  - name: cert-eu
+    type: rss
+    category: official
+    url: https://cert.europa.eu/publications/security-advisories-rss
+    interval: 1h
+
+  - name: cisa-advisories
+    type: rss
+    category: official
+    url: https://www.cisa.gov/cybersecurity-advisories/all.xml
+    interval: 1h
+
+  - name: zdi-published
+    type: rss
+    category: community
+    url: https://www.zerodayinitiative.com/rss/published/
+    interval: 1h
+
+  # ------------------------------------------------------------------
+  # Vendor PSIRTs - often faster than the aggregators
+  # ------------------------------------------------------------------
+  - name: microsoft-msrc
+    type: rss
+    category: vendor
+    vendor: microsoft
+    url: https://api.msrc.microsoft.com/update-guide/rss
+    interval: 30m
+
+  - name: cisco-psirt
+    type: rss
+    category: vendor
+    vendor: cisco
+    url: https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml
+    interval: 30m
+
+  - name: fortinet-psirt
+    type: rss
+    category: vendor
+    vendor: fortinet
+    url: https://filestore.fortinet.com/fortiguard/rss/ir.xml
+    interval: 30m
+
+  - name: paloalto-psirt
+    type: rss
+    category: vendor
+    vendor: paloaltonetworks
+    url: https://security.paloaltonetworks.com/rss.xml
+    interval: 30m
+
+  - name: kubernetes-cve
+    type: rss
+    category: vendor
+    vendor: kubernetes
+    product: kubernetes
+    url: https://kubernetes.io/docs/reference/issues-security/official-cve-feed/feed.xml
+    interval: 1h
+
+  - name: gitlab-releases
+    type: rss
+    category: vendor
+    vendor: gitlab
+    product: gitlab
+    url: https://about.gitlab.com/security-releases.xml
+    interval: 1h
+
+  - name: chrome-releases
+    type: rss
+    category: vendor
+    vendor: google
+    product: chrome
+    url: https://chromereleases.googleblog.com/feeds/posts/default
+    include: ["Stable Channel Update", "security"]
+    requireCVE: true
+    interval: 1h
+
+  # Example of HTML scraping: a documentation page with one <h2> per bulletin.
+  - name: docker-security
+    type: scrape
+    category: vendor
+    vendor: docker
+    url: https://docs.docker.com/security/security-announcements/
+    interval: 1h
+    scrape:
+      item: "article h2, main h2"
+      summary: "::next"
+
+  - name: ubuntu-usn
+    type: rss
+    category: vendor
+    vendor: canonical
+    url: https://ubuntu.com/security/notices/rss.xml
+    interval: 1h
+    enabled: false
+
+  - name: debian-dsa
+    type: rss
+    category: vendor
+    vendor: debian
+    url: https://www.debian.org/security/dsa
+    interval: 1h
+    enabled: false
+
+  - name: siemens-productcert
+    type: rss
+    category: vendor
+    vendor: siemens
+    url: https://cert-portal.siemens.com/productcert/rss/advisories.atom
+    interval: 6h
+    enabled: false
+
+  # ------------------------------------------------------------------
+  # News & community - the earliest signal, filtered on vuln keywords
+  # ------------------------------------------------------------------
+  - name: bleepingcomputer
+    type: rss
+    category: news
+    url: https://www.bleepingcomputer.com/feed/
+    interval: 20m
+    include: [vulnerab, CVE-, zero-day, 0-day, exploit, patch, flaw, RCE]
+
+  - name: thehackernews
+    type: rss
+    category: news
+    url: https://feeds.feedburner.com/TheHackersNews
+    interval: 30m
+    include: [vulnerab, CVE-, zero-day, exploit, patch, flaw]
+    enabled: false

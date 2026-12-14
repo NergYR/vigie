@@ -1,0 +1,172 @@
+# Vigie — example configuration.
+#
+# Everything here is OPTIONAL: without a file, Vigie runs with the built-in
+# catalog of public sources (see `vigie config default`). This file is layered
+# on top of it. Run `vigie config check -config vigie.yaml` to validate it.
+
+server:
+  baseURL: https://vigie.example.org      # used in notification links
+  auth:
+    adminToken: ${VIGIE_ADMIN_TOKEN}      # ack, manual runs, SBOM upload
+    # readToken: ${VIGIE_READ_TOKEN}      # uncomment to require a token to read
+
+storage:
+  retentionDays: 365                      # items touching an asset are never pruned
+
+# --------------------------------------------------------------------------
+# Your perimeter: what you run. Vulnerabilities hitting a component light up
+# the board, get +30 priority points and can trigger dedicated alerts.
+# --------------------------------------------------------------------------
+assets:
+  - name: EndoriumFort
+    description: PAM bastion (SSH/RDP/VNC/HTTP gateway)
+    owner: platform team
+    criticality: critical                  # critical | high | medium | low
+    components:
+      - {vendor: docker, product: docker}            # Docker Engine / Desktop
+      - {product: containerd}
+      - {product: runc}
+      - {product: openssl, version: "3.0.13"}        # version checked against ranges
+      - {product: openssh}
+      - {product: libssh}
+      - {product: freerdp}
+      - {package: "npm:react"}                        # ecosystem:name, or a purl
+      - {package: "pkg:golang/golang.org/x/crypto@v0.31.0"}
+      - {cpe: "cpe:2.3:a:nginx:nginx"}
+      - {name: Guacamole, keywords: [guacamole]}      # plain keyword search
+    # SBOMs are merged into the components (CycloneDX or SPDX JSON).
+    # Generate one with: syft ghcr.io/your/image -o cyclonedx-json > endoriumfort.cdx.json
+    # sbom: [endoriumfort.cdx.json]
+
+  - name: Kubernetes platform
+    criticality: high
+    components:
+      - {vendor: kubernetes, product: kubernetes}
+      - {keywords: [ingress-nginx, kubelet, etcd]}
+
+  - name: Edge
+    criticality: high
+    components:
+      - {vendor: fortinet}                            # every Fortinet product
+      - {vendor: paloaltonetworks, product: pan-os}
+
+# --------------------------------------------------------------------------
+# Sources: tune built-in ones by name, or add your own.
+# --------------------------------------------------------------------------
+sources:
+  - name: nvd
+    interval: 10m
+  - name: ubuntu-usn
+    enabled: true
+  - name: bleepingcomputer
+    include: [vulnerab, CVE-, zero-day, exploit, docker, fortinet]
+
+  # A vendor blog with an RSS feed: CVEs are extracted from the full article.
+  - name: acme-blog
+    type: rss
+    category: vendor
+    url: https://blog.acme.example/security/feed.xml
+    vendor: acme
+    followLinks: true
+    requireCVE: false
+    severityKeywords:
+      critical: ["emergency patch", "critical update"]
+      exploited: ["exploited in the wild", "proof of concept available"]
+    enabled: false                        # example: point it at a real blog
+
+  # A PSIRT page WITHOUT feed: scraped with CSS selectors.
+  # Tip: `vigie test-source acme-psirt -config vigie.yaml` prints what is extracted.
+  - name: acme-psirt
+    type: scrape
+    category: vendor
+    url: https://www.acme.example/psirt
+    vendor: acme
+    interval: 30m
+    scrape:
+      item: "table.advisories tbody tr"
+      title: "td:nth-child(2)"
+      link: "td:nth-child(2) a"
+      date: "td:nth-child(4)"
+      dateFormat: "02/01/2006"
+      severity: "td:nth-child(3)"
+      id: "td:nth-child(1)"
+    enabled: false
+
+  # Any JSON API, mapped with dotted paths.
+  - name: acme-api
+    type: json
+    category: vendor
+    url: https://api.acme.example/v1/advisories?limit=50
+    apiKey: ${ACME_API_KEY}               # sent as "Authorization: Bearer ..."
+    json:
+      items: data.advisories
+      id: advisoryId
+      title: title
+      summary: summary
+      link: url
+      published: firstPublished
+      severity: severity
+      cvss: cvss.baseScore
+      cves: cves.id
+      product: affectedProducts.name
+    enabled: false
+
+# --------------------------------------------------------------------------
+# Notifications: batched every 20s (one digest instead of a flood).
+# --------------------------------------------------------------------------
+notifiers:
+  - name: soc-teams
+    type: teams                            # Teams "Workflows" webhook
+    url: ${TEAMS_WEBHOOK}
+    filter: {matchedOnly: true, minSeverity: high}
+    enabled: false
+
+  - name: exploited-anything
+    type: slack
+    url: ${SLACK_WEBHOOK}
+    filter: {exploitedOnly: true, minSeverity: critical}
+    enabled: false
+
+  - name: on-call-phone
+    type: ntfy
+    url: https://ntfy.sh/my-secret-topic
+    filter: {matchedOnly: true, exploitedOnly: true}
+    enabled: false
+
+  - name: soar
+    type: webhook                          # structured JSON for automation
+    url: https://soar.example/hooks/vigie
+    token: ${SOAR_TOKEN}
+    filter: {minScore: 70}
+    enabled: false
+
+# --------------------------------------------------------------------------
+# Look & feel
+# --------------------------------------------------------------------------
+ui:
+  title: Hotline Cyber
+  subtitle: Veille vulnérabilités
+  language: fr
+  theme: dark                              # dark | light | oled | contrast
+  timezone: Europe/Paris
+  # logo: https://example.org/logo.svg
+  colors:                                  # any CSS variable of app.css
+    accent: "#4cc2ff"
+  customCSS: |
+    /* .wi .x div { font-size: 1.2em; } */
+  sound: false
+  wall:
+    hoursWindow: 48
+    minSeverity: high
+    rotateSeconds: 12
+    columns: 4
+    widgets: [counters, perimeter, critical:2x2, kev:1x2, timeline, vendors, sources:2x1, firstreport:2x1]
+  views:
+    - name: EndoriumFort
+      filter: {assets: [EndoriumFort]}
+    - name: Exploited
+      filter: {exploitedOnly: true}
+    - name: Edge devices
+      filter: {vendors: [fortinet, paloaltonetworks, cisco, ivanti, citrix]}
+  links:
+    - {name: Runbook, url: https://wiki.example/runbooks/vuln}

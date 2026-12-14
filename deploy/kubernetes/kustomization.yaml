@@ -1,0 +1,26 @@
+# Plain manifests for clusters without Helm:
+#   kubectl apply -k deploy/kubernetes
+# Edit vigie.yaml next to this file; Kustomize regenerates the ConfigMap.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: vigie
+labels:
+  - pairs:
+      app.kubernetes.io/name: vigie
+    includeSelectors: true
+resources:
+  - namespace.yaml
+  - resources.yaml
+configMapGenerator:
+  - name: vigie-config
+    files:
+      - vigie.yaml
+    options:
+      disableNameSuffixHash: true   # keep the name stable: Vigie hot-reloads the file
+secretGenerator:
+  - name: vigie-secrets
+    envs:
+      - secrets.env
+images:
+  - name: ghcr.io/nergyr/vigie
+    newTag: latest

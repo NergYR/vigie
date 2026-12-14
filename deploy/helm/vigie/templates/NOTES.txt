@@ -1,0 +1,15 @@
+Vigie is starting. The first fetch of every source happens within ~15 seconds.
+
+{{- if .Values.ingress.enabled }}
+Open: http{{ if .Values.ingress.tls }}s{{ end }}://{{ (index .Values.ingress.hosts 0).host }}
+Wall screen: http{{ if .Values.ingress.tls }}s{{ end }}://{{ (index .Values.ingress.hosts 0).host }}/wall
+{{- else }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "vigie.fullname" . }} 8080:{{ .Values.service.port }}
+  open http://localhost:8080        (dashboard)
+  open http://localhost:8080/wall   (wall screen / TV mode)
+{{- end }}
+
+Admin token (ack, manual runs, SBOM upload):
+  kubectl -n {{ .Release.Namespace }} get secret {{ include "vigie.secretName" . }} -o jsonpath='{.data.VIGIE_ADMIN_TOKEN}' | base64 -d
+
+Edit .Values.config and `helm upgrade`: the configuration is hot-reloaded.

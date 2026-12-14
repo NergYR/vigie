@@ -1,0 +1,21 @@
+# docker compose up -d   ->  http://localhost:8080  (wall: /wall)
+services:
+  vigie:
+    image: ghcr.io/nergyr/vigie:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    command: ["serve", "-config", "/etc/vigie/vigie.yaml"]
+    environment:
+      VIGIE_ADMIN_TOKEN: ${VIGIE_ADMIN_TOKEN:-change-me}
+      NVD_API_KEY: ${NVD_API_KEY:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes:
+      - ./examples:/etc/vigie:ro
+      - vigie-data:/data
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+volumes:
+  vigie-data:

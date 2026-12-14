@@ -1,0 +1,16 @@
+# Vigie configuration (layered over the built-in source catalog).
+# Full reference: examples/vigie.yaml and docs/configuration.md
+server:
+  # baseURL: https://vigie.example.org
+  auth:
+    adminToken: ${VIGIE_ADMIN_TOKEN}
+    readToken: ${VIGIE_READ_TOKEN:-}
+ui:
+  title: Vigie
+  language: auto
+assets: []
+#  - name: EndoriumFort
+#    criticality: critical
+#    components:
+#      - {vendor: docker, product: docker}
+notifiers: []

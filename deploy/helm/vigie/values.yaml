@@ -1,0 +1,115 @@
+# Default values for Vigie.
+
+image:
+  repository: ghcr.io/nergyr/vigie
+  tag: ""            # defaults to the chart appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Vigie stores its data in an embedded SQLite database: run a single replica.
+replicaCount: 1
+
+# Vigie configuration (vigie.yaml), layered on top of the built-in catalog of
+# public sources. Edits are hot-reloaded (ConfigMap volume, polled every 20s):
+# no restart needed. See docs/configuration.md.
+config:
+  server:
+    baseURL: ""      # e.g. https://vigie.example.org (links in notifications)
+  ui:
+    title: Vigie
+    subtitle: Vulnerability watch
+    language: auto
+    theme: dark
+  # Tune or disable built-in sources by name, or add your own:
+  sources: []
+  #  - name: nvd
+  #    interval: 10m
+  #  - name: my-vendor-blog
+  #    type: scrape
+  #    url: https://vendor.example/security
+  #    vendor: acme
+  #    scrape: {item: "article", title: "h2", link: "a", date: "time", dateAttr: "datetime"}
+  assets: []
+  #  - name: EndoriumFort
+  #    criticality: critical
+  #    components:
+  #      - {vendor: docker, product: docker}
+  #      - {product: openssl}
+  notifiers: []
+  #  - name: soc-slack
+  #    type: slack
+  #    url: ${SLACK_WEBHOOK}
+  #    filter: {matchedOnly: true, minSeverity: high}
+
+# Secrets exposed as environment variables, referenced in config as ${NAME}.
+# Use existingSecret to manage them yourself (sealed-secrets, external-secrets...).
+secrets:
+  VIGIE_ADMIN_TOKEN: ""   # protects ack / run / SBOM upload; generated if empty
+  VIGIE_READ_TOKEN: ""    # set to require a token for read access
+  NVD_API_KEY: ""
+  GITHUB_TOKEN: ""
+  # SLACK_WEBHOOK: ""
+existingSecret: ""
+
+extraEnv: []
+#  - name: VIGIE_LOG_FORMAT
+#    value: json
+
+# Extra files (e.g. SBOMs) mounted next to the configuration, referenced as
+# relative paths in assets[].sbom.
+extraConfigFiles: {}
+#  endoriumfort.cdx.json: |
+#    {"bomFormat": "CycloneDX", ...}
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+  accessModes: [ReadWriteOnce]
+  existingClaim: ""
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  #  nginx.ingress.kubernetes.io/proxy-buffering: "off"   # live stream (SSE)
+  #  nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+  hosts:
+    - host: vigie.example.org
+      paths: [{path: /, pathType: Prefix}]
+  tls: []
+
+resources:
+  requests: {cpu: 20m, memory: 48Mi}
+  limits: {memory: 256Mi}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile: {type: RuntimeDefault}
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}
+
+serviceMonitor:
+  enabled: false
+  interval: 60s
+  labels: {}
+
+# Restrict traffic: ingress from anywhere in the cluster on the HTTP port,
+# egress to DNS and HTTPS (feeds, webhooks) only.
+networkPolicy:
+  enabled: false
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}
