@@ -2,7 +2,7 @@
 
 All notable changes to Vigie. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.3] - 2026-12-15
 
 ### Fixed
 - Perimeters changed while Vigie was stopped (for example a `helm upgrade` with a new

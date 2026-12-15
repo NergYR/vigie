@@ -2,8 +2,8 @@ apiVersion: v2
 name: vigie
 description: Real-time vulnerability watch board — CVEs, vendor advisories and exploitation signals correlated with your own perimeter.
 type: application
-version: 0.1.2
-appVersion: "0.1.2"
+version: 0.1.3
+appVersion: "0.1.3"
 home: https://github.com/NergYR/vigie
 sources:
   - https://github.com/NergYR/vigie
