@@ -2,6 +2,19 @@
 
 All notable changes to Vigie. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Perimeters changed while Vigie was stopped (for example a `helm upgrade` with a new
+  assets file) are now applied to the vulnerabilities already stored, at startup.
+  Before, only hot reloads re-evaluated them, so stored items kept their old matches.
+
+### Changed
+- Wall perimeter widget built for many perimeters (e.g. one per customer from GLPI):
+  impacted perimeters first, one line each with compact badges (critical, high,
+  exploited); the others grouped in a single "✓ N RAS" line; pages rotate when they
+  don't fit; a single message when nothing is impacted.
+
 ## [0.1.2] - 2026-12-15
 
 ### Added

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/NergYR/vigie/internal/config"
+	"github.com/NergYR/vigie/internal/model"
 	"github.com/NergYR/vigie/internal/store"
 )
 
@@ -168,5 +169,56 @@ func TestBackfillDoesNotLookNew(t *testing.T) {
 	items, total, _ := st.Search(context.Background(), store.Query{Since: time.Now().Add(-72 * time.Hour)})
 	if total != 0 {
 		t.Fatalf("an old item from a first run must not appear in the 72h window: %+v", items)
+	}
+}
+
+// Perimeters changed while Vigie was stopped (helm upgrade with a new assets
+// file) must be applied to items already stored, not only to new ones.
+func TestStartupRematch(t *testing.T) {
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	now := time.Now().UTC()
+	v := &model.Vuln{ID: "CVE-2026-0100", Title: "FortiOS heap overflow", Severity: model.SevCritical,
+		Products:  []model.Product{{Vendor: "fortinet", Product: "fortios", Versions: ">=7.6.0, <7.6.10"}},
+		FirstSeen: now, LastSeen: now, Published: now}
+	if err := st.Put(ctx, v); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Parse([]byte(`
+includeDefaultSources: false
+enrichment: {epss: false}
+assets:
+  - name: Client1
+    components:
+      - {cpe: "cpe:2.3:o:fortinet:fortios", version: "7.6.8"}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := New("", cfg, st, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	e.Start(ctx)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		got, err := st.Get(ctx, "CVE-2026-0100")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Matches) == 1 && got.Matches[0].Asset == "Client1" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("stored item not re-matched at startup: %+v", got.Matches)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	// Same perimeters on the next start: nothing to redo.
+	fp, _ := st.GetKV(ctx, "match-fingerprint")
+	if fp == "" || fp != e.matchFingerprint(ctx) {
+		t.Fatalf("fingerprint not recorded: %q", fp)
 	}
 }

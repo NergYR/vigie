@@ -203,6 +203,11 @@ Wall widgets and their default size: `counters` (2x1), `perimeter` (2x1), `criti
 `sources` (health, 2x1) and `firstreport` (fastest sources, 2x1). The defaults fill a
 4 × 4 grid.
 
+The `perimeter` widget lists impacted perimeters first, worst first, one line each with
+badges for critical (red), high (orange) and exploited (🔥) vulnerabilities; perimeters
+with nothing to report are grouped on one line. Pages rotate when they don't fit: with
+many perimeters (one per customer), give it more room, e.g. `perimeter:4x1`.
+
 A full-width perimeter ticker runs under the wall header, above the widgets. It scrolls
 through a summary (impacted assets out of the total, vulnerabilities, critical, high,
 exploited, highest score), then, for each impacted asset, everything its Perimeter page

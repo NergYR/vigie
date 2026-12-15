@@ -4,6 +4,8 @@ package engine
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -89,6 +91,38 @@ func (e *Engine) Start(ctx context.Context) {
 	if e.cfgPath != "" {
 		go e.watchConfig(ctx)
 	}
+	go e.rematchIfChanged(ctx)
+}
+
+// matchRevision changes when matching or scoring logic changes, so that an
+// upgrade re-evaluates stored items too.
+const matchRevision = "2"
+
+// matchFingerprint identifies what matches and scores depend on: perimeters
+// (SBOMs included), scoring weights and the matching logic revision.
+func (e *Engine) matchFingerprint(ctx context.Context) string {
+	b, _ := json.Marshal(struct {
+		Rev     string
+		Assets  []config.Asset
+		Scoring config.Scoring
+	}{matchRevision, e.EffectiveAssets(ctx), e.Config().Scoring})
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
+}
+
+// rematchIfChanged re-evaluates stored items at startup when perimeters or
+// scoring changed while Vigie was stopped (helm upgrade, edited file, new
+// version): hot reloads already do it, restarts did not.
+func (e *Engine) rematchIfChanged(ctx context.Context) {
+	fp := e.matchFingerprint(ctx)
+	if old, _ := e.Store.GetKV(ctx, "match-fingerprint"); old == fp {
+		return
+	}
+	if err := e.Rematch(ctx); err != nil {
+		e.Log.Error("rematch", "err", err)
+		return
+	}
+	_ = e.Store.PutKV(ctx, "match-fingerprint", fp)
 }
 
 func (e *Engine) loop(ctx context.Context, every, first time.Duration, fn func(context.Context)) {
@@ -482,11 +516,7 @@ func (e *Engine) UploadSBOM(ctx context.Context, asset string, data []byte) (int
 		}
 	}
 	e.Matcher.Update(e.EffectiveAssets(ctx))
-	go func() {
-		if err := e.Rematch(context.Background()); err != nil {
-			e.Log.Error("rematch", "err", err)
-		}
-	}()
+	go e.rematchIfChanged(context.Background())
 	return len(comps), nil
 }
 
@@ -508,11 +538,7 @@ func (e *Engine) Reload(ctx context.Context) error {
 		e.restartScheduler(ctx)
 	}
 	e.Log.Info("configuration reloaded", "sources", len(cfg.Sources), "assets", len(cfg.Assets))
-	go func() {
-		if err := e.Rematch(context.Background()); err != nil {
-			e.Log.Error("rematch", "err", err)
-		}
-	}()
+	go e.rematchIfChanged(context.Background())
 	return nil
 }
 

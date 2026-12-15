@@ -27,7 +27,7 @@
       sources: 'Sources', runNow: 'Run now', lastRun: 'last run', never: 'never', items: 'items', every: 'every', newItems: 'new',
       assets: 'Your perimeter', components: 'components', uploadSBOM: 'Upload SBOM', noAssets: 'No asset configured yet. Declare your products in the configuration (assets:) or upload an SBOM.',
       timeline: 'Activity', topVendors: 'Top vendors', firstReport: 'Fastest sources', live: 'live', offline: 'offline',
-      'w.counters': 'Last {0}h', 'w.perimeter': 'Perimeter', impactedAssets: 'assets impacted', vulns: 'vulns', maxScore: 'max score', allClear: 'All clear', 'unit.h': ['hour', 'hours'], 'unit.d': ['day', 'days'], 'unit.w': ['week', 'weeks'], 'w.critical': 'Top priority', 'w.kev': 'Exploited in the wild', 'w.vendors': 'Vendors',
+      'w.counters': 'Last {0}h', 'w.perimeter': 'Perimeter', impactedAssets: 'assets impacted', vulns: 'vulns', maxScore: 'max score', allClear: 'All clear', allClearN: 'All {0} perimeters clear', 'unit.h': ['hour', 'hours'], 'unit.d': ['day', 'days'], 'unit.w': ['week', 'weeks'], 'w.critical': 'Top priority', 'w.kev': 'Exploited in the wild', 'w.vendors': 'Vendors',
       'w.timeline': 'Activity', 'w.sources': 'Sources health', 'w.firstreport': 'Fastest sources', newAlert: 'New alert', escalated: 'Escalated',
       admin: 'Admin token', adminPrompt: 'Admin token (server.auth.adminToken):', saved: 'Saved', started: 'Started', export: 'Export CSV', feed: 'Atom feed',
       notAffected: 'all clear', score_help: 'Priority score 0-100: CVSS, EPSS, KEV, exploitation, perimeter and freshness.',
@@ -45,7 +45,7 @@
       sources: 'Sources', runNow: 'Lancer', lastRun: 'dernier passage', never: 'jamais', items: 'éléments', every: 'toutes les', newItems: 'nouvelles',
       assets: 'Votre périmètre', components: 'composants', uploadSBOM: 'Importer un SBOM', noAssets: 'Aucun actif déclaré. Ajoutez vos produits dans la configuration (assets:) ou importez un SBOM.',
       timeline: 'Activité', topVendors: 'Éditeurs', firstReport: 'Sources les plus rapides', live: 'en direct', offline: 'hors ligne',
-      'w.counters': 'Dernières {0}h', 'w.perimeter': 'Périmètre', impactedAssets: 'actifs impactés', vulns: 'vulns', maxScore: 'score max', allClear: 'RAS', 'unit.h': ['heure', 'heures'], 'unit.d': ['jour', 'jours'], 'unit.w': ['semaine', 'semaines'], 'w.critical': 'Priorités', 'w.kev': 'Exploitées activement', 'w.vendors': 'Éditeurs',
+      'w.counters': 'Dernières {0}h', 'w.perimeter': 'Périmètre', impactedAssets: 'actifs impactés', vulns: 'vulns', maxScore: 'score max', allClear: 'RAS', allClearN: 'Aucun des {0} périmètres impacté', 'unit.h': ['heure', 'heures'], 'unit.d': ['jour', 'jours'], 'unit.w': ['semaine', 'semaines'], 'w.critical': 'Priorités', 'w.kev': 'Exploitées activement', 'w.vendors': 'Éditeurs',
       'w.timeline': 'Activité', 'w.sources': 'Santé des sources', 'w.firstreport': 'Sources les plus rapides', newAlert: 'Nouvelle alerte', escalated: 'Escalade',
       admin: 'Jeton admin', adminPrompt: 'Jeton admin (server.auth.adminToken) :', saved: 'Enregistré', started: 'Lancé', export: 'Export CSV', feed: 'Flux Atom',
       notAffected: 'RAS', score_help: 'Score de priorité 0-100 : CVSS, EPSS, KEV, exploitation, périmètre et fraîcheur.',
@@ -452,7 +452,10 @@
     } else if (tk) { tk.remove(); document.body.classList.remove('has-ticker'); }
     // Pagination of long lists, rotating every rotateSeconds.
     wallTimers.forEach(clearInterval); wallTimers = [];
-    requestAnimationFrame(() => $$('[data-page]').forEach((list) => paginate(list, w.rotateSeconds || 15)));
+    requestAnimationFrame(() => {
+      $$('[data-page]').forEach((list) => paginate(list, w.rotateSeconds || 15));
+      $$('[data-grid]').forEach((grid) => paginateGrid(grid, w.rotateSeconds || 15));
+    });
   }
   // Perimeter data shared by the widget tiles and the full-width ticker.
   function perimeterRows(perim) {
@@ -470,10 +473,54 @@
       .sort((x, y) => y.s.maxScore - x.s.maxScore || x.a.name.localeCompare(y.a.name));
     return { rows, matched: st.matched };
   }
+  // Perimeter widget: impacted perimeters first, one line each with their
+  // non-zero counters; perimeters with nothing to report grouped in one tile.
+  // Scales from a handful of assets to a GLPI inventory of customers.
   function perimeterTiles(perim) {
     if (!perim) return '';
     if (!perim[0].length) return `<div class="muted">${esc(t('noAssets'))}</div>`;
-    return `<div class="wa">${perimeterRows(perim).rows.map(({ a, s }) => `<div class="${esc(s.status)}"><b>${esc(a.name)}</b><small>${s.total ? `${s.critical} ${esc(t('critical'))} · ${s.high} ${esc(t('high'))} · ${s.exploited} 🔥` : '✓ ' + esc(t('notAffected'))}</small></div>`).join('')}</div>`;
+    const { rows } = perimeterRows(perim);
+    const hit = rows.filter((r) => r.s.total), clear = rows.filter((r) => !r.s.total);
+    if (!hit.length) {
+      return `<div class="wa-ok"><b>✓ ${esc(t('allClearN', rows.length))}</b><small>${clear.map((r) => esc(r.a.name)).join(' · ')}</small></div>`;
+    }
+    // Compact badges, same colors as the counters: critical, high, exploited.
+    const badge = (v, color, label) => (v ? `<i style="--c:${color}" title="${esc(label)}">${v}</i>` : '');
+    const tiles = hit.map(({ a, s }) => `<div class="${esc(s.status)}"><b>${esc(a.name)}</b><span class="n">${badge(s.critical, 'var(--critical)', t('critical'))}${badge(s.high, 'var(--high)', t('high'))}${!s.critical && !s.high ? badge(s.total, 'var(--low)', t('total')) : ''}${s.exploited ? `<i class="x" title="${esc(t('exploited'))}">🔥${s.exploited}</i>` : ''}</span></div>`);
+    if (clear.length) tiles.push(`<div class="ok sum"><b>✓ ${clear.length} ${esc(t('allClear'))}</b><small>${clear.map((r) => esc(r.a.name)).join(', ')}</small></div>`);
+    return `<div class="wa2" data-grid>${tiles.join('')}</div>`;
+  }
+  // Rotate pages of a grid of fixed-height tiles that does not fit.
+  function paginateGrid(grid, secs) {
+    const items = [...grid.children];
+    if (!items.length) return;
+    const body = grid.parentElement, cs = getComputedStyle(grid);
+    const cols = Math.max(1, cs.gridTemplateColumns.split(' ').length);
+    const gap = parseFloat(cs.rowGap) || 0, rowH = items[0].offsetHeight || 1;
+    const avail = body.getBoundingClientRect().bottom - grid.getBoundingClientRect().top;
+    const rows = Math.max(1, Math.floor((avail + gap) / (rowH + gap)));
+    // Lay items out row by row; a full-width item (.sum) starts a row of its own.
+    const pages = [];
+    let page = [], row = 0, col = 0;
+    for (const it of items) {
+      const wide = it.classList.contains('sum');
+      if (wide && col > 0) { row++; col = 0; }
+      if (row >= rows) { pages.push(page); page = []; row = 0; col = 0; }
+      page.push(it);
+      col += wide ? cols : 1;
+      if (col >= cols) { row++; col = 0; }
+    }
+    if (page.length) pages.push(page);
+    if (pages.length < 2) return;
+    const pager = grid.closest('.w')?.querySelector('.pager');
+    let p = 0;
+    const show = () => {
+      items.forEach((i) => (i.style.display = 'none'));
+      pages[p].forEach((i) => (i.style.display = ''));
+      if (pager) pager.innerHTML = pages.map((_, i) => `<i class="${i === p ? 'on' : ''}"></i>`).join('');
+    };
+    show();
+    wallTimers.push(setInterval(() => { p = (p + 1) % pages.length; show(); }, secs * 1000));
   }
   // Full-width news ticker above the widgets: what each Perimeter page card
   // shows (counters, max score, top vulns), impacted assets first.
