@@ -2,7 +2,7 @@
 
 All notable changes to Vigie. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.2] - 2026-12-15
 
 ### Added
 - `vigie glpi`: build perimeters from a GLPI inventory export, one per entity
