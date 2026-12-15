@@ -3,6 +3,7 @@ package match
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/NergYR/vigie/internal/config"
@@ -41,9 +42,16 @@ type sbomDoc struct {
 // components are "strict": they only match structured product/package data,
 // never free text, to keep large SBOMs from producing noise.
 func ParseSBOM(b []byte) ([]config.Component, error) {
+	trimmed := strings.TrimSpace(strings.TrimPrefix(string(b), "\ufeff"))
+	if !strings.HasPrefix(trimmed, "{") {
+		if strings.HasPrefix(trimmed, "assets:") || strings.HasPrefix(trimmed, "- name:") {
+			return nil, errors.New("this is a Vigie asset definition (YAML), not an SBOM: put it under assets: in the configuration file (vigie.yaml, or config.assets in the Helm values)")
+		}
+		return nil, errors.New("not an SBOM: expected a CycloneDX or SPDX document in JSON format (XML and tag-value are not supported)")
+	}
 	var d sbomDoc
-	if err := json.Unmarshal(b, &d); err != nil {
-		return nil, err
+	if err := json.Unmarshal([]byte(trimmed), &d); err != nil {
+		return nil, fmt.Errorf("invalid SBOM JSON: %w", err)
 	}
 	var out []config.Component
 	seen := map[string]bool{}

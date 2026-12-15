@@ -1,6 +1,7 @@
 package match
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -171,5 +172,15 @@ func TestNotAffectedBeatsKeywords(t *testing.T) {
 		if got := len(m.Match(c.v)) > 0; got != c.want {
 			t.Errorf("%s: matched=%v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+func TestParseSBOMRejectsAssetYAML(t *testing.T) {
+	_, err := ParseSBOM([]byte("assets:\n  - name: net\n"))
+	if err == nil || !strings.Contains(err.Error(), "configuration file") {
+		t.Fatalf("want a hint about the configuration file, got %v", err)
+	}
+	if _, err := ParseSBOM([]byte("<bom/>")); err == nil || !strings.Contains(err.Error(), "JSON") {
+		t.Fatalf("want a JSON hint, got %v", err)
 	}
 }
