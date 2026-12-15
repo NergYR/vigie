@@ -147,3 +147,29 @@ func TestPasses(t *testing.T) {
 		t.Fatal("should not pass")
 	}
 }
+
+// A structured "not affected" verdict must win over keywords: a firmware
+// asset with keyword "IOS XE" must stay dark when NVD lists only other
+// versions, but light up on a PSIRT post that carries no version data.
+func TestNotAffectedBeatsKeywords(t *testing.T) {
+	m := New([]config.Asset{{Name: "net", Components: []config.Component{
+		{Name: "Cisco IOS XE", CPE: "cpe:2.3:o:cisco:ios_xe:17.18.4", Keywords: []string{"IOS XE"}},
+		{Name: "FortiOS", CPE: "cpe:2.3:o:fortinet:fortios:7.6.8", Keywords: []string{"FortiOS"}},
+	}}})
+	cases := []struct {
+		name string
+		v    *model.Vuln
+		want bool
+	}{
+		{"psirt post", &model.Vuln{Title: "Cisco IOS XE Software Web UI Privilege Escalation", Products: []model.Product{{Vendor: "cisco"}}}, true},
+		{"nvd other version", &model.Vuln{Title: "Cisco IOS XE flaw", Products: []model.Product{{Vendor: "cisco", Product: "ios_xe", CPE: "cpe:2.3:o:cisco:ios_xe:17.9.1:*:*:*:*:*:*:*"}}}, false},
+		{"nvd same version", &model.Vuln{Title: "Cisco IOS XE flaw", Products: []model.Product{{Vendor: "cisco", Product: "ios_xe", CPE: "cpe:2.3:o:cisco:ios_xe:17.18.4:*:*:*:*:*:*:*"}}}, true},
+		{"range fixed", &model.Vuln{Title: "FortiOS heap overflow", Products: []model.Product{{Vendor: "fortinet", Product: "fortios", Versions: ">=7.6.0, <7.6.4", CPE: "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*"}}}, false},
+		{"range open", &model.Vuln{Title: "FortiOS heap overflow", Products: []model.Product{{Vendor: "fortinet", Product: "fortios", Versions: ">=7.6.0, <7.6.10", CPE: "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*"}}}, true},
+	}
+	for _, c := range cases {
+		if got := len(m.Match(c.v)) > 0; got != c.want {
+			t.Errorf("%s: matched=%v, want %v", c.name, got, c.want)
+		}
+	}
+}

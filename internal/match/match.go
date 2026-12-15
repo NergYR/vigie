@@ -211,6 +211,7 @@ func (c comp) match(v *model.Vuln, text string) (string, bool) {
 	// ranges...): keep the most precise verdict. A "not affected" verdict
 	// only wins when no product leaves the question open.
 	best, bestRank := "", 0
+	excluded := false // the product was identified and its version is not affected
 	for _, p := range v.Products {
 		pv, pp := norm(p.Vendor), norm(p.Product)
 		pkg := strings.ToLower(p.Package)
@@ -247,6 +248,7 @@ func (c comp) match(v *model.Vuln, text string) (string, bool) {
 		if c.version != "" {
 			switch Affected(c.version, p.Versions, p.CPE) {
 			case No:
+				excluded = true
 				continue
 			case Yes:
 				why += " (version " + c.version + " affected)"
@@ -262,6 +264,11 @@ func (c comp) match(v *model.Vuln, text string) (string, bool) {
 	}
 	if bestRank > 0 {
 		return best, true
+	}
+	// A structured "not affected" verdict is authoritative: keywords and the
+	// free-text fallback must not light the asset up again.
+	if excluded {
+		return "", false
 	}
 	for _, k := range c.keywords {
 		if k.re.MatchString(text) {
