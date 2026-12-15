@@ -39,6 +39,7 @@ Usage:
   vigie config check         validate the configuration
   vigie config default       print the built-in configuration (sources catalog)
   vigie config sources       list configured sources
+  vigie glpi ...             build perimeters from a GLPI export (vigie glpi help)
   vigie version
 
 Flags (also as environment variables):
@@ -60,6 +61,10 @@ func main() {
 	cmd := "serve"
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		cmd, args = args[0], args[1:]
+	}
+	if cmd == "glpi" {
+		runGLPI(args)
+		return
 	}
 	// Accept flags anywhere: "vigie config check -config x.yaml".
 	var rest []string

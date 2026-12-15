@@ -1,0 +1,162 @@
+# How GLPI inventory rows become Vigie components.
+#
+# Rules are tried in order; the first whose every `match` regex (case-insensitive)
+# matches wins. Fields: type, manufacturer, model, os, version.
+# A rule yields either a `cpe` (vendor:product, the NVD identifier) or a bare
+# `product` (any vendor, useful when NVD files it under several vendors), plus
+# optional keywords that catch vendor advisories and blog posts before NVD.
+#
+# version: taken from "Operating System - Version"; `versionStrip` removes a
+# prefix (e.g. the Aruba platform code "PL."), then the first version-looking
+# token is kept ("v7.6.8,build3401" -> 7.6.8). `noVersion: true` skips it for
+# products whose NVD version scheme cannot be compared.
+#
+# Add your own with `vigie glpi assets -rules my-rules.yaml`: they are tried
+# before these.
+rules:
+  # ---- Aruba / HPE ----------------------------------------------------------
+  - name: aos-cx
+    match: {manufacturer: 'aruba|hewlett|hpe', version: '^([A-Z]{2}\.)?10\.\d+'}
+    product: arubaos-cx
+    label: AOS-CX
+    keywords: [AOS-CX, ArubaOS-CX]
+    versionStrip: '^[A-Z]{2}\.'
+  - name: aos-switch
+    match: {manufacturer: 'aruba|hewlett|hpe|procurve', version: '^[A-Z]{1,2}\.1[56]\.'}
+    product: arubaos-switch
+    label: ArubaOS-Switch
+    keywords: [ArubaOS-Switch]
+    versionStrip: '^[A-Z]{1,2}\.'
+  - name: arubaos-os
+    match: {manufacturer: 'aruba|hewlett|hpe', os: 'arubaos|instant'}
+    product: arubaos
+    label: ArubaOS
+  - name: arubaos-ap
+    match: {manufacturer: 'aruba|hewlett|hpe', model: '^(i?ap)-?\d'}
+    product: arubaos
+    label: ArubaOS
+
+  # ---- Cisco ------------------------------------------------------------------
+  - name: cisco-ftd
+    match: {manufacturer: cisco, os: 'firepower|ftd'}
+    cpe: cisco:firepower_threat_defense
+    label: FTD
+    keywords: [Firepower Threat Defense]
+  - name: cisco-asa
+    match: {manufacturer: cisco, model: '^asa'}
+    cpe: cisco:adaptive_security_appliance_software
+    label: ASA
+    keywords: [Adaptive Security Appliance]
+  - name: cisco-nxos-os
+    match: {manufacturer: cisco, os: 'nx-?os'}
+    cpe: cisco:nx-os
+    label: NX-OS
+    keywords: [NX-OS]
+  - name: cisco-nxos-model
+    match: {manufacturer: cisco, model: 'nexus|^n[3579]k'}
+    cpe: cisco:nx-os
+    label: NX-OS
+    keywords: [NX-OS]
+  - name: cisco-iosxe-os
+    match: {manufacturer: cisco, os: 'ios[ -]?xe'}
+    cpe: cisco:ios_xe
+    label: IOS XE
+    keywords: [IOS XE]
+  - name: cisco-iosxe-version
+    match: {manufacturer: cisco, version: '^(16|17)\.'}
+    cpe: cisco:ios_xe
+    label: IOS XE
+    keywords: [IOS XE]
+  - name: cisco-iosxe-model
+    match: {manufacturer: cisco, model: 'catalyst ?9\d{3}|^c9\d{3}|^isr ?4\d{3}|^asr ?1\d{3}|^c8[0-9]{3}'}
+    cpe: cisco:ios_xe
+    label: IOS XE
+    keywords: [IOS XE]
+  - name: cisco-ios
+    match: {manufacturer: cisco, version: '^1[25]\.'}
+    cpe: cisco:ios
+    label: IOS
+    keywords: [Cisco IOS]
+
+  # ---- Fortinet ---------------------------------------------------------------
+  - name: fortiswitch
+    match: {manufacturer: fortinet, model: '^fs-?\d|fortiswitch'}
+    cpe: fortinet:fortiswitch
+    label: FortiSwitchOS
+    keywords: [FortiSwitch]
+  - name: fortiap
+    match: {manufacturer: fortinet, model: '^fap|fortiap'}
+    cpe: fortinet:fortiap
+    label: FortiAP
+    keywords: [FortiAP]
+  - name: fortigate
+    match: {manufacturer: fortinet, model: '^fg|fortigate|^fwf|fortiwifi'}
+    cpe: fortinet:fortios
+    label: FortiOS
+    keywords: [FortiOS]
+  - name: fortios
+    match: {manufacturer: fortinet, os: fortios}
+    cpe: fortinet:fortios
+    label: FortiOS
+    keywords: [FortiOS]
+
+  # ---- Other network and security vendors -----------------------------------
+  - name: panos
+    match: {manufacturer: 'palo ?alto'}
+    cpe: paloaltonetworks:pan-os
+    label: PAN-OS
+    keywords: [PAN-OS]
+  - name: junos
+    match: {manufacturer: juniper}
+    cpe: juniper:junos
+    label: Junos OS
+    keywords: [Junos OS]
+  - name: routeros
+    match: {manufacturer: mikrotik}
+    cpe: mikrotik:routeros
+    label: RouterOS
+    keywords: [RouterOS]
+  - name: sophos-firewall
+    match: {manufacturer: sophos}
+    cpe: sophos:sfos
+    label: Sophos Firewall
+    keywords: [Sophos Firewall]
+  - name: stormshield
+    match: {manufacturer: stormshield}
+    product: stormshield_network_security
+    label: SNS
+    keywords: [Stormshield Network Security]
+
+  - name: synology-dsm
+    match: {manufacturer: synology}
+    cpe: synology:diskstation_manager
+    label: DSM
+    keywords: [DiskStation Manager]
+
+  # ---- Servers ------------------------------------------------------------------
+  - name: esxi
+    match: {os: esxi}
+    cpe: vmware:esxi
+    label: ESXi
+    keywords: [ESXi]
+    noVersion: true
+  - name: windows-server-2025
+    match: {os: 'windows server 2025'}
+    cpe: microsoft:windows_server_2025
+    label: Windows Server 2025
+    noVersion: true
+  - name: windows-server-2022
+    match: {os: 'windows server 2022'}
+    cpe: microsoft:windows_server_2022
+    label: Windows Server 2022
+    noVersion: true
+  - name: windows-server-2019
+    match: {os: 'windows server 2019'}
+    cpe: microsoft:windows_server_2019
+    label: Windows Server 2019
+    noVersion: true
+  - name: windows-server-2016
+    match: {os: 'windows server 2016'}
+    cpe: microsoft:windows_server_2016
+    label: Windows Server 2016
+    noVersion: true

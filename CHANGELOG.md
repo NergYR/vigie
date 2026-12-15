@@ -4,6 +4,13 @@ All notable changes to Vigie. Versions follow [Semantic Versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- `vigie glpi`: build perimeters from a GLPI inventory export, one per entity
+  (customer) and one component per product and version, with mapping rules for the
+  main network, security and server products (extensible with `-rules`). `vigie glpi
+  anonymize` and `restore` let an export be shared without disclosing customers. See
+  docs/glpi.md.
+
 ### Changed
 - Wall: time windows are shown in words in the interface language ("Périmètre · 30 jours",
   "Perimeter · 30 days") instead of the raw config value ("30D").

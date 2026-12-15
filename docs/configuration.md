@@ -80,6 +80,8 @@ sum of the weights. Each weight is the number of points the signal can bring.
 
 ## `assets`
 
+To build perimeters from a GLPI inventory, see [glpi.md](glpi.md).
+
 Your perimeter. A vulnerability that matches **any** component of an asset is flagged
 with 🎯, gets the perimeter weight, lights up the asset on the wall and can trigger
 `matchedOnly` notifications.

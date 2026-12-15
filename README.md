@@ -16,6 +16,7 @@
   <a href="docs/sources.md">Sources</a> ·
   <a href="docs/deployment.md">Kubernetes</a> ·
   <a href="docs/api.md">API</a> ·
+  <a href="docs/glpi.md">GLPI</a> ·
   <a href="README.fr.md">Français</a>
 </p>
 
