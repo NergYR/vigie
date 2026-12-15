@@ -27,7 +27,7 @@
       sources: 'Sources', runNow: 'Run now', lastRun: 'last run', never: 'never', items: 'items', every: 'every', newItems: 'new',
       assets: 'Your perimeter', components: 'components', uploadSBOM: 'Upload SBOM', noAssets: 'No asset configured yet. Declare your products in the configuration (assets:) or upload an SBOM.',
       timeline: 'Activity', topVendors: 'Top vendors', firstReport: 'Fastest sources', live: 'live', offline: 'offline',
-      'w.counters': 'Last {0}h', 'w.perimeter': 'Perimeter', impactedAssets: 'assets impacted', component: 'component', vulns: 'vulns', maxScore: 'max score', allClear: 'All clear', 'w.critical': 'Top priority', 'w.kev': 'Exploited in the wild', 'w.vendors': 'Vendors',
+      'w.counters': 'Last {0}h', 'w.perimeter': 'Perimeter', impactedAssets: 'assets impacted', vulns: 'vulns', maxScore: 'max score', allClear: 'All clear', 'w.critical': 'Top priority', 'w.kev': 'Exploited in the wild', 'w.vendors': 'Vendors',
       'w.timeline': 'Activity', 'w.sources': 'Sources health', 'w.firstreport': 'Fastest sources', newAlert: 'New alert', escalated: 'Escalated',
       admin: 'Admin token', adminPrompt: 'Admin token (server.auth.adminToken):', saved: 'Saved', started: 'Started', export: 'Export CSV', feed: 'Atom feed',
       notAffected: 'all clear', score_help: 'Priority score 0-100: CVSS, EPSS, KEV, exploitation, perimeter and freshness.',
@@ -45,7 +45,7 @@
       sources: 'Sources', runNow: 'Lancer', lastRun: 'dernier passage', never: 'jamais', items: 'éléments', every: 'toutes les', newItems: 'nouvelles',
       assets: 'Votre périmètre', components: 'composants', uploadSBOM: 'Importer un SBOM', noAssets: 'Aucun actif déclaré. Ajoutez vos produits dans la configuration (assets:) ou importez un SBOM.',
       timeline: 'Activité', topVendors: 'Éditeurs', firstReport: 'Sources les plus rapides', live: 'en direct', offline: 'hors ligne',
-      'w.counters': 'Dernières {0}h', 'w.perimeter': 'Périmètre', impactedAssets: 'actifs impactés', component: 'composant', vulns: 'vulns', maxScore: 'score max', allClear: 'RAS', 'w.critical': 'Priorités', 'w.kev': 'Exploitées activement', 'w.vendors': 'Éditeurs',
+      'w.counters': 'Dernières {0}h', 'w.perimeter': 'Périmètre', impactedAssets: 'actifs impactés', vulns: 'vulns', maxScore: 'score max', allClear: 'RAS', 'w.critical': 'Priorités', 'w.kev': 'Exploitées activement', 'w.vendors': 'Éditeurs',
       'w.timeline': 'Activité', 'w.sources': 'Santé des sources', 'w.firstreport': 'Sources les plus rapides', newAlert: 'Nouvelle alerte', escalated: 'Escalade',
       admin: 'Jeton admin', adminPrompt: 'Jeton admin (server.auth.adminToken) :', saved: 'Enregistré', started: 'Lancé', export: 'Export CSV', feed: 'Flux Atom',
       notAffected: 'RAS', score_help: 'Score de priorité 0-100 : CVSS, EPSS, KEV, exploitation, périmètre et fraîcheur.',
@@ -381,7 +381,7 @@
   }
 
   // ------------------------------------------------------------------ wall
-  const WALL_SIZES = { counters: '2x1', perimeter: '2x2', critical: '2x2', kev: '1x2', vendors: '1x1', timeline: '1x1', sources: '1x1', firstreport: '1x1' };
+  const WALL_SIZES = { counters: '2x1', perimeter: '2x1', critical: '2x2', kev: '1x2', vendors: '1x1', timeline: '1x1', sources: '2x1', firstreport: '2x1' };
   let wallTimers = [];
   async function renderWall() {
     document.body.classList.add('wall');
@@ -418,7 +418,7 @@
     };
     const W = {
       counters: () => `<div class="wc">${['critical', 'high', 'medium'].map((s) => `<div class="c-${s}"><b style="color:var(--c)">${stats.bySeverity[s]}</b><span>${esc(t(s))}</span></div>`).join('')}<div style="--c:var(--kev)"><b style="color:var(--kev)">${stats.kev}</b><span>KEV</span></div><div style="--c:var(--critical)"><b>${stats.exploited}</b><span>${esc(t('exploited'))}</span></div><div style="--c:var(--accent)"><b style="color:var(--accent)">${stats.matched}</b><span>🎯 ${esc(t('perimeter'))}</span></div></div>`,
-      perimeter: () => perimeterHTML(perim, pw),
+      perimeter: () => perimeterHTML(perim),
       critical: () => `<div class="wl" data-page>${top.items.map(item).join('') || `<div class="muted">${esc(t('nothing'))}</div>`}</div>`,
       kev: () => `<div class="wl" data-page>${kev.items.map(item).join('') || '<div class="muted">—</div>'}</div>`,
       vendors: () => barsHTML(stats.topVendors, 10),
@@ -445,9 +445,9 @@
     wallTimers.forEach(clearInterval); wallTimers = [];
     requestAnimationFrame(() => $$('[data-page]').forEach((list) => paginate(list, w.rotateSeconds || 15)));
   }
-  // Perimeter widget: a summary banner, then one strip per asset carrying
-  // everything its Perimeter page card shows plus its top vulnerabilities.
-  function perimeterHTML(perim, pw) {
+  // Perimeter widget: one tile per asset, and a news ticker scrolling through
+  // what each Perimeter page card shows (counters, max score, top vulns).
+  function perimeterHTML(perim) {
     if (!perim) return '';
     const [assets, st, vulns] = perim;
     if (!assets.length) return `<div class="muted">${esc(t('noAssets'))}</div>`;
@@ -462,20 +462,19 @@
     const empty = { status: 'ok', total: 0, critical: 0, high: 0, exploited: 0, maxScore: 0 };
     const rows = assets.map((a) => ({ a, s: byName[a.name] || empty }))
       .sort((x, y) => y.s.maxScore - x.s.maxScore || x.a.name.localeCompare(y.a.name));
-    const hit = rows.filter((r) => r.s.total).length;
-    const sum = rows.reduce((o, r) => { o.c += r.s.critical; o.h += r.s.high; o.e += r.s.exploited; o.m = Math.max(o.m, r.s.maxScore); return o; }, { c: 0, h: 0, e: 0, m: 0 });
-    const kpi = (n, label, color, cls = '') => `<span class="${cls}"${color ? ` style="--c:${color}"` : ''}><b>${n}</b><i>${esc(label)}</i></span>`;
-    const banner = `<div class="wps ${hit ? (sum.c || sum.e ? 'alert' : 'warning') : 'ok'}">
-      ${kpi(`${hit}<small>/${rows.length}</small>`, t('impactedAssets'), hit ? 'var(--critical)' : 'var(--ok)')}
-      ${kpi(st.matched, t('vulns'), 'var(--accent)')}${kpi(sum.c, t('critical'), 'var(--critical)')}${kpi(sum.h, t('high'), 'var(--high)')}
-      ${kpi(sum.e, t('exploited'), 'var(--kev)')}${kpi(Math.round(sum.m), t('maxScore'), '', 'sc')}</div>`;
-    const strip = ({ a, s }) => `<div class="wp ${esc(s.status)}">
-      <div class="n"><b>${esc(a.name)}</b>${a.criticality ? ` <span class="tag">${esc(a.criticality)}</span>` : ''}
-        <small>${a.componentCount} ${esc(t(a.componentCount === 1 ? 'component' : 'components'))}${a.owner ? ' · ' + esc(a.owner) : ''}${a.description ? ' · ' + esc(a.description) : ''}</small></div>
-      <div class="k">${kpi(s.total, t('total'))}${kpi(s.critical, t('critical'), 'var(--critical)')}${kpi(s.high, t('high'), 'var(--high)')}${kpi(s.exploited, t('exploited'), 'var(--kev)')}${kpi(Math.round(s.maxScore), t('maxScore'), '', 'sc')}</div>
-      <div class="v">${(topBy[a.name] || []).map(({ v, comp }) => `<span class="c-${esc(v.severity)}"><b style="color:var(--c)">${esc(v.id)}</b>${v.kev ? ' <span class="tag kev">KEV</span>' : ''}${v.exploited ? ' 🔥' : ''}<small>${esc(comp)}</small></span>`).join('') || (s.total ? '' : `<span class="ok">✓ ${esc(t('allClear'))}</span>`)}</div>
-    </div>`;
-    return `<div class="wpw">${banner}<div class="wpl" data-page>${rows.map(strip).join('')}</div></div>`;
+    const tiles = rows.map(({ a, s }) => `<div class="${esc(s.status)}"><b>${esc(a.name)}</b><small>${s.total ? `${s.critical} ${esc(t('critical'))} · ${s.high} ${esc(t('high'))} · ${s.exploited} 🔥` : '✓ ' + esc(t('notAffected'))}</small></div>`).join('');
+    const hit = rows.filter((r) => r.s.total);
+    const sum = hit.reduce((o, r) => { o.c += r.s.critical; o.h += r.s.high; o.e += r.s.exploited; o.m = Math.max(o.m, r.s.maxScore); return o; }, { c: 0, h: 0, e: 0, m: 0 });
+    const sevOf = (s) => (s.status === 'alert' ? 'critical' : s.status === 'warning' ? 'high' : s.status === 'watch' ? 'low' : 'ok');
+    const news = [`<span class="${hit.length ? (sum.c || sum.e ? 'c-critical' : 'c-high') : 'c-ok'}"><b style="color:var(--c)">🎯 ${hit.length}/${rows.length} ${esc(t('impactedAssets'))}</b> · ${st.matched} ${esc(t('vulns'))} · ${sum.c} ${esc(t('critical'))} · ${sum.h} ${esc(t('high'))} · ${sum.e} ${esc(t('exploited'))} · ${esc(t('maxScore'))} ${Math.round(sum.m)}</span>`];
+    for (const { a, s } of hit) {
+      const top = (topBy[a.name] || []).map(({ v, comp }) => `<b class="c-${esc(v.severity)}" style="color:var(--c)">${esc(v.id)}</b>${v.kev ? ' KEV' : ''}${v.exploited ? ' 🔥' : ''} <small>(${esc(comp)})</small>`).join(', ');
+      news.push(`<span class="c-${sevOf(s)}"><b style="color:var(--c)">● ${esc(a.name)}</b>${a.criticality ? ` <small>[${esc(a.criticality)}]</small>` : ''} ${s.total} ${esc(t('total'))} · ${s.critical} ${esc(t('critical'))} · ${s.high} ${esc(t('high'))} · ${s.exploited} ${esc(t('exploited'))} · ${esc(t('maxScore'))} ${Math.round(s.maxScore)}${top ? ' — ' + top : ''}</span>`);
+    }
+    const clear = rows.filter((r) => !r.s.total).map((r) => esc(r.a.name));
+    if (clear.length) news.push(`<span class="c-ok"><b style="color:var(--c)">✓ ${esc(t('allClear'))}</b> ${clear.join(', ')}</span>`);
+    const len = news.join('').replace(/<[^>]+>/g, '').length;
+    return `<div class="wpw"><div class="wa">${tiles}</div><div class="wtk"><div style="--dur:${Math.max(25, Math.round(len / 7))}s">${news.join('')}</div></div></div>`;
   }
   function paginate(list, secs) {
     const body = list.parentElement, items = [...list.children];
