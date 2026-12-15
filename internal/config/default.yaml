@@ -56,7 +56,9 @@ ui:
     # kev, vendors, timeline, sources, firstreport
     widgets: [counters, perimeter, critical, kev, vendors, timeline, sources, firstreport]
     columns: 4
-    # Time window of the perimeter widget (asset tiles + news ticker).
+    # Full-width perimeter news ticker above the widgets, and the time window
+    # of that ticker and of the perimeter widget.
+    perimeterTicker: true
     perimeterWindow: 30d
   views:
     - name: Perimeter

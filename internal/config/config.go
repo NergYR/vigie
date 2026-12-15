@@ -235,6 +235,9 @@ type Wall struct {
 	// PerimeterWindow is the time window of the perimeter widget ("30d",
 	// "72h", "2w"), the same as the Perimeter page by default.
 	PerimeterWindow string `yaml:"perimeterWindow" json:"perimeterWindow"`
+	// PerimeterTicker shows a full-width perimeter news ticker above the
+	// widgets (on by default).
+	PerimeterTicker *bool `yaml:"perimeterTicker,omitempty" json:"perimeterTicker,omitempty"`
 }
 
 // View is a named, saved filter shown as a tab in the dashboard.

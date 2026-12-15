@@ -204,14 +204,11 @@ body.wall main { max-width: none; padding: 1.2vw; height: 100vh; }
 .wa div.watch { border-left-color: var(--low); }
 .wa b { display: block; font-size: 1.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wa small { color: var(--muted); }
-/* perimeter widget: asset tiles + news ticker */
-.wpw { display: flex; flex-direction: column; gap: .5em; height: 100%; }
-.wpw .wa { flex: 1; min-height: 0; height: auto; }
-.wpw .wa div { padding: .15em .7em; overflow: hidden; }
-.wpw .wa b { line-height: 1.25; }
-.wpw .wa small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
-.wtk { flex: none; height: 1.9em; border-radius: 8px; background: var(--panel-2); overflow: hidden; white-space: nowrap; display: flex; align-items: center; font-size: .9em; }
-.wtk div { display: inline-block; padding-left: 100%; animation: tick var(--dur, 40s) linear infinite; }
+/* full-width perimeter ticker above the wall widgets */
+.wtk { grid-column: 1 / -1; display: flex; align-items: center; height: 2.3em; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; white-space: nowrap; }
+.wtk .lbl { flex: none; align-self: stretch; display: flex; align-items: center; padding: 0 1em; background: var(--panel-2); color: var(--accent); font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .1em; border-right: 1px solid var(--line); }
+.wtk .run { flex: 1; min-width: 0; overflow: hidden; }
+.wtk .run div { display: inline-block; padding-left: 100%; animation: tick var(--dur, 40s) linear infinite; }
 .wtk span { margin-right: 3em; }
 .wtk small { color: var(--muted); }
 .c-ok { --c: var(--ok); }

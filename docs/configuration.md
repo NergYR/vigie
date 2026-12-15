@@ -187,7 +187,8 @@ template: '{{.Vuln.ID}} [{{upper .Vuln.Severity}}] {{trunc 80 .Vuln.Title}} → 
 | `views` | Perimeter, Exploited, Critical | Saved filters shown as tabs (same fields as notifier filters). |
 | `links` | | Extra links in the navigation bar (`{name, url}`). |
 | `wall.hoursWindow` | `72` | Time window of wall widgets. |
-| `wall.perimeterWindow` | `30d` | Time window of the `perimeter` widget and its ticker (`72h`, `30d`, `2w`…), the same as the Perimeter page by default. |
+| `wall.perimeterWindow` | `30d` | Time window of the perimeter ticker and the `perimeter` widget (`72h`, `30d`, `2w`…), the same as the Perimeter page by default. |
+| `wall.perimeterTicker` | `true` | Full-width perimeter news ticker above the widgets. |
 | `wall.minSeverity` | `high` | Minimum severity of the priority list. |
 | `wall.rotateSeconds` | `15` | Page rotation of long lists. |
 | `wall.columns` | `4` | Grid columns. |
@@ -200,9 +201,9 @@ Wall widgets and their default size: `counters` (2x1), `perimeter` (2x1), `criti
 `sources` (health, 2x1) and `firstreport` (fastest sources, 2x1). The defaults fill a
 4 × 4 grid.
 
-The `perimeter` widget shows one tile per asset and, below them, a news ticker that
-scrolls through your perimeter: a summary (impacted assets out of the total,
-vulnerabilities, critical, high, exploited, highest score), then for each impacted asset
-everything its Perimeter page card shows (criticality, counters, highest score) and its
-top 3 vulnerabilities with the matching component, and finally the assets that are all
-clear. It covers `wall.perimeterWindow`.
+A full-width perimeter ticker runs under the wall header, above the widgets. It scrolls
+through a summary (impacted assets out of the total, vulnerabilities, critical, high,
+exploited, highest score), then, for each impacted asset, everything its Perimeter page
+card shows (criticality, counters, highest score) and its top 3 vulnerabilities with the
+matching component, and finally the assets that are all clear. It and the `perimeter`
+widget cover `wall.perimeterWindow`; turn it off with `wall.perimeterTicker: false`.
