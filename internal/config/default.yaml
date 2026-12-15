@@ -56,6 +56,8 @@ ui:
     # kev, vendors, timeline, sources, firstreport
     widgets: [counters, perimeter, critical, kev, vendors, timeline, sources, firstreport]
     columns: 4
+    # Time window of the perimeter widget (banner + one strip per asset).
+    perimeterWindow: 30d
   views:
     - name: Perimeter
       filter: {matchedOnly: true}

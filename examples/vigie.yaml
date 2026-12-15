@@ -160,7 +160,8 @@ ui:
     minSeverity: high
     rotateSeconds: 12
     columns: 4
-    widgets: [counters, perimeter, critical:2x2, kev:1x2, timeline, vendors, sources:2x1, firstreport:2x1]
+    widgets: [counters, perimeter, critical:2x2, kev:1x2, timeline, vendors, sources, firstreport]
+    perimeterWindow: 30d
   views:
     - name: EndoriumFort
       filter: {assets: [EndoriumFort]}

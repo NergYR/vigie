@@ -187,6 +187,7 @@ template: '{{.Vuln.ID}} [{{upper .Vuln.Severity}}] {{trunc 80 .Vuln.Title}} → 
 | `views` | Perimeter, Exploited, Critical | Saved filters shown as tabs (same fields as notifier filters). |
 | `links` | | Extra links in the navigation bar (`{name, url}`). |
 | `wall.hoursWindow` | `72` | Time window of wall widgets. |
+| `wall.perimeterWindow` | `30d` | Time window of the `perimeter` widget (`72h`, `30d`, `2w`…), the same as the Perimeter page by default. |
 | `wall.minSeverity` | `high` | Minimum severity of the priority list. |
 | `wall.rotateSeconds` | `15` | Page rotation of long lists. |
 | `wall.columns` | `4` | Grid columns. |
@@ -194,5 +195,14 @@ template: '{{.Vuln.ID}} [{{upper .Vuln.Severity}}] {{trunc 80 .Vuln.Title}} → 
 | `wall.ticker` | `true` | Scrolling ticker at the bottom. |
 | `wall.flashOnNew` | `true` | Full-screen flash for new critical / KEV / perimeter items. |
 
-Wall widgets: `counters`, `perimeter`, `critical` (priority list), `kev` (exploited),
-`vendors`, `timeline`, `sources` (health), `firstreport` (fastest sources).
+Wall widgets and their default size: `counters` (2x1), `perimeter` (2x2), `critical`
+(priority list, 2x2), `kev` (exploited, 1x2), `vendors`, `timeline`, `sources` (health)
+and `firstreport` (fastest sources), all 1x1. The defaults fill a 4 × 4 grid.
+
+The `perimeter` widget opens with a banner summarizing your whole perimeter (impacted
+assets out of the total, vulnerabilities, critical, high, exploited, highest score), then
+shows one strip per asset with everything its Perimeter page card shows: criticality,
+components, owner, counters, highest score and its top 3 vulnerabilities with the
+matching component. Strips are sorted by score and rotate when they don't all fit.
+Give it room: `perimeter:4x1` makes a full-width band, `perimeter:2x1` shows the
+banner and about one asset at a time.

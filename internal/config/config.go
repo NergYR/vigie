@@ -232,6 +232,9 @@ type Wall struct {
 	Ticker        bool     `yaml:"ticker" json:"ticker"`
 	FlashOnNew    bool     `yaml:"flashOnNew" json:"flashOnNew"`
 	Columns       int      `yaml:"columns" json:"columns"`
+	// PerimeterWindow is the time window of the perimeter widget ("30d",
+	// "72h", "2w"), the same as the Perimeter page by default.
+	PerimeterWindow string `yaml:"perimeterWindow" json:"perimeterWindow"`
 }
 
 // View is a named, saved filter shown as a tab in the dashboard.
@@ -387,6 +390,9 @@ func (c *Config) applyDefaults() {
 	if c.UI.Wall.HoursWindow <= 0 {
 		c.UI.Wall.HoursWindow = 72
 	}
+	if c.UI.Wall.PerimeterWindow == "" {
+		c.UI.Wall.PerimeterWindow = "30d"
+	}
 	if len(c.UI.Wall.Widgets) == 0 {
 		c.UI.Wall.Widgets = []string{"counters", "perimeter", "critical", "kev", "vendors", "timeline", "sources", "firstreport"}
 	}
@@ -395,7 +401,12 @@ func (c *Config) applyDefaults() {
 var validTypes = map[string]bool{"nvd": true, "kev": true, "rss": true, "scrape": true, "json": true, "ghsa": true, "euvd": true}
 
 // Validate checks the configuration for obvious mistakes.
+var windowRe = regexp.MustCompile(`^[1-9][0-9]*[hdw]$`)
+
 func (c *Config) Validate() error {
+	if !windowRe.MatchString(c.UI.Wall.PerimeterWindow) {
+		return fmt.Errorf("ui.wall.perimeterWindow: %q is not a window like 72h, 30d or 2w", c.UI.Wall.PerimeterWindow)
+	}
 	seen := map[string]bool{}
 	for _, s := range c.Sources {
 		if seen[s.Name] {
