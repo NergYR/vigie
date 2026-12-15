@@ -206,11 +206,12 @@ body.wall main { max-width: none; padding: 1.2vw; height: 100vh; }
 .wa small { color: var(--muted); }
 /* full-width perimeter ticker above the wall widgets */
 .wtk { grid-column: 1 / -1; display: flex; align-items: center; height: 2.3em; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; white-space: nowrap; }
-.wtk .lbl { flex: none; align-self: stretch; display: flex; align-items: center; padding: 0 1em; background: var(--panel-2); color: var(--accent); font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .1em; border-right: 1px solid var(--line); }
+.wtk .lbl { flex: none; align-self: stretch; display: flex; align-items: center; gap: .35em; padding: 0 1em; background: var(--panel-2); color: var(--accent); font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .1em; border-right: 1px solid var(--line); }
 .wtk .run { flex: 1; min-width: 0; overflow: hidden; }
 .wtk .run div { display: inline-block; padding-left: 100%; animation: tick var(--dur, 40s) linear infinite; }
 .wtk span { margin-right: 3em; }
 .wtk small { color: var(--muted); }
+.win { text-transform: none; letter-spacing: .02em; }
 .c-ok { --c: var(--ok); }
 @keyframes alertpulse { 50% { background: color-mix(in srgb, var(--critical) 22%, var(--panel-2)); } }
 .ws { display: flex; flex-wrap: wrap; gap: .4em .9em; font-size: .85em; }

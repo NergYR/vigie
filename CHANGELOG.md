@@ -2,6 +2,12 @@
 
 All notable changes to Vigie. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- Wall: time windows are shown in words in the interface language ("Périmètre · 30 jours",
+  "Perimeter · 30 days") instead of the raw config value ("30D").
+
 ## [0.1.1] - 2026-12-15
 
 ### Added

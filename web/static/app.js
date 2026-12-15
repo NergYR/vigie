@@ -27,7 +27,7 @@
       sources: 'Sources', runNow: 'Run now', lastRun: 'last run', never: 'never', items: 'items', every: 'every', newItems: 'new',
       assets: 'Your perimeter', components: 'components', uploadSBOM: 'Upload SBOM', noAssets: 'No asset configured yet. Declare your products in the configuration (assets:) or upload an SBOM.',
       timeline: 'Activity', topVendors: 'Top vendors', firstReport: 'Fastest sources', live: 'live', offline: 'offline',
-      'w.counters': 'Last {0}h', 'w.perimeter': 'Perimeter', impactedAssets: 'assets impacted', vulns: 'vulns', maxScore: 'max score', allClear: 'All clear', 'w.critical': 'Top priority', 'w.kev': 'Exploited in the wild', 'w.vendors': 'Vendors',
+      'w.counters': 'Last {0}h', 'w.perimeter': 'Perimeter', impactedAssets: 'assets impacted', vulns: 'vulns', maxScore: 'max score', allClear: 'All clear', 'unit.h': ['hour', 'hours'], 'unit.d': ['day', 'days'], 'unit.w': ['week', 'weeks'], 'w.critical': 'Top priority', 'w.kev': 'Exploited in the wild', 'w.vendors': 'Vendors',
       'w.timeline': 'Activity', 'w.sources': 'Sources health', 'w.firstreport': 'Fastest sources', newAlert: 'New alert', escalated: 'Escalated',
       admin: 'Admin token', adminPrompt: 'Admin token (server.auth.adminToken):', saved: 'Saved', started: 'Started', export: 'Export CSV', feed: 'Atom feed',
       notAffected: 'all clear', score_help: 'Priority score 0-100: CVSS, EPSS, KEV, exploitation, perimeter and freshness.',
@@ -45,7 +45,7 @@
       sources: 'Sources', runNow: 'Lancer', lastRun: 'dernier passage', never: 'jamais', items: 'éléments', every: 'toutes les', newItems: 'nouvelles',
       assets: 'Votre périmètre', components: 'composants', uploadSBOM: 'Importer un SBOM', noAssets: 'Aucun actif déclaré. Ajoutez vos produits dans la configuration (assets:) ou importez un SBOM.',
       timeline: 'Activité', topVendors: 'Éditeurs', firstReport: 'Sources les plus rapides', live: 'en direct', offline: 'hors ligne',
-      'w.counters': 'Dernières {0}h', 'w.perimeter': 'Périmètre', impactedAssets: 'actifs impactés', vulns: 'vulns', maxScore: 'score max', allClear: 'RAS', 'w.critical': 'Priorités', 'w.kev': 'Exploitées activement', 'w.vendors': 'Éditeurs',
+      'w.counters': 'Dernières {0}h', 'w.perimeter': 'Périmètre', impactedAssets: 'actifs impactés', vulns: 'vulns', maxScore: 'score max', allClear: 'RAS', 'unit.h': ['heure', 'heures'], 'unit.d': ['jour', 'jours'], 'unit.w': ['semaine', 'semaines'], 'w.critical': 'Priorités', 'w.kev': 'Exploitées activement', 'w.vendors': 'Éditeurs',
       'w.timeline': 'Activité', 'w.sources': 'Santé des sources', 'w.firstreport': 'Sources les plus rapides', newAlert: 'Nouvelle alerte', escalated: 'Escalade',
       admin: 'Jeton admin', adminPrompt: 'Jeton admin (server.auth.adminToken) :', saved: 'Enregistré', started: 'Lancé', export: 'Export CSV', feed: 'Flux Atom',
       notAffected: 'RAS', score_help: 'Score de priorité 0-100 : CVSS, EPSS, KEV, exploitation, périmètre et fraîcheur.',
@@ -53,6 +53,13 @@
   };
   let lang = 'en';
   const t = (k, ...a) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+  // "30d" -> "30 jours" / "30 days" (config windows: 72h, 30d, 2w).
+  const fmtWindow = (w) => {
+    const m = /^(\d+)([hdw])$/.exec(w || '');
+    if (!m) return w || '';
+    const n = +m[1], u = I18N[lang]['unit.' + m[2]] || I18N.en['unit.' + m[2]];
+    return `${n} ${u[n === 1 ? 0 : 1]}`;
+  };
   const sevLabel = (s) => t(s || 'unknown');
   let rtf;
   const ago = (iso) => {
@@ -433,7 +440,7 @@
         <span class="live ${S.sse ? 'on' : ''}" id="live2"></span>
         <div style="margin-left:auto;text-align:right"><div class="clock" id="wclock">${now.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', timeZone: TZ })}</div><div class="date">${esc(now.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }))}</div></div></div>
       ${ptk}
-      ${specs.filter((s) => W[s.name]).map((s) => `<section class="w" style="grid-column:span ${s.cw};grid-row:span ${s.ch}"><h3><span>${esc(t('w.' + s.name, hours))}${s.name === 'perimeter' ? ' · ' + esc(pw) : ''}</span><span class="pager"></span></h3><div class="body">${W[s.name]()}</div></section>`).join('')}
+      ${specs.filter((s) => W[s.name]).map((s) => `<section class="w" style="grid-column:span ${s.cw};grid-row:span ${s.ch}"><h3><span>${esc(t('w.' + s.name, hours))}${s.name === 'perimeter' ? ` · <span class="win">${esc(fmtWindow(pw))}</span>` : ''}</span><span class="pager"></span></h3><div class="body">${W[s.name]()}</div></section>`).join('')}
     </div>`;
     // Ticker
     let tk = $('.ticker');
@@ -484,7 +491,7 @@
     const clear = rows.filter((r) => !r.s.total).map((r) => esc(r.a.name));
     if (clear.length) news.push(`<span class="c-ok"><b style="color:var(--c)">✓ ${esc(t('allClear'))}</b> ${clear.join(', ')}</span>`);
     const len = news.join('').replace(/<[^>]+>/g, '').length;
-    return `<div class="wtk"><span class="lbl">🎯 ${esc(t('perimeter'))} · ${esc(pw)}</span><div class="run"><div style="--dur:${Math.max(30, Math.round(len / 9))}s">${news.join('')}</div></div></div>`;
+    return `<div class="wtk"><span class="lbl">🎯 ${esc(t('perimeter'))} · <span class="win">${esc(fmtWindow(pw))}</span></span><div class="run"><div style="--dur:${Math.max(30, Math.round(len / 9))}s">${news.join('')}</div></div></div>`;
   }
   function paginate(list, secs) {
     const body = list.parentElement, items = [...list.children];
